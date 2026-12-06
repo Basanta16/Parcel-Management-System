@@ -73,4 +73,6 @@ public interface CustomerParcelRepository extends JpaRepository<CustomerParcel, 
     boolean existsByCustomer_Id(
             Integer customerId
     );
+
+    List<CustomerParcel> findByCustomer_NameIgnoreCase(String customerName);
 }
