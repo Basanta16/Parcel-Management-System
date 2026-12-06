@@ -26,7 +26,7 @@ public class CustomerSerivceImpl implements CustomerService {
     private final CustomerParcelRepository customerParcelRepository;
     private final ParcelTypeRepository parcelTypeRepository;
 
-    private static final int MAX_SERIAL_NUMBER = 70;
+    private static final int MAX_SERIAL_NUMBER = 100;
 
     private Integer getNextAvailableSerialNumber(
             int parcelTypeId
@@ -162,59 +162,75 @@ public class CustomerSerivceImpl implements CustomerService {
 
 
     @Transactional
-    public Map<String, Object> searchCustomerByName(String customerName) {
+    public List<Map<String, Object>> searchCustomerByName(String customerName) {
         String searchName = customerName.trim();
 
-        // Get ALL parcel rows for this customer across ALL couriers
+        // Get ALL matching parcels — finds ALL customers with "Alison" anywhere in name
         List<CustomerParcel> allParcels =
-                customerParcelRepository.findByCustomer_NameIgnoreCase(searchName);
+                customerParcelRepository.findByCustomer_NameContainingIgnoreCase(searchName);
 
         if (allParcels.isEmpty()) {
             return null;
         }
 
-        // Group parcels by courier
-        Map<String, List<CustomerParcel>> groupedByCourier = new HashMap<>();
+        // Group by CUSTOMER first — so we keep Alison Nunn and Alison Taylor SEPARATE
+        Map<Customer, List<CustomerParcel>> customerGroups = new HashMap<>();
 
         for (CustomerParcel parcel : allParcels) {
-            String courierName = parcel.getParcelType().getParcelTypeName();
-            if (!groupedByCourier.containsKey(courierName)) {
-                groupedByCourier.put(courierName, new ArrayList<>());
+            Customer cust = parcel.getCustomer();
+            if (!customerGroups.containsKey(cust)) {
+                customerGroups.put(cust, new ArrayList<>());
             }
-            groupedByCourier.get(courierName).add(parcel);
+            customerGroups.get(cust).add(parcel);
         }
 
-        // Build the response
-        List<Map<String, Object>> byCourier = new ArrayList<>();
-        int totalParcels = 0;
+        // Build result for EACH customer separately
+        List<Map<String, Object>> allResults = new ArrayList<>();
 
-        for (Map.Entry<String, List<CustomerParcel>> entry : groupedByCourier.entrySet()) {
-            String courierName = entry.getKey();
+        for (Map.Entry<Customer, List<CustomerParcel>> entry : customerGroups.entrySet()) {
+            Customer cust = entry.getKey();
             List<CustomerParcel> parcels = entry.getValue();
 
-            // ✅ COUNT = number of rows for this courier
-            int parcelCount = parcels.size();
-            totalParcels += parcelCount;
+            // Group parcels by courier for THIS customer
+            Map<String, List<CustomerParcel>> courierGroups = new HashMap<>();
+            for (CustomerParcel p : parcels) {
+                String courierName = p.getParcelType().getParcelTypeName();
+                if (!courierGroups.containsKey(courierName)) {
+                    courierGroups.put(courierName, new ArrayList<>());
+                }
+                courierGroups.get(courierName).add(p);
+            }
 
-            // Collect all serial numbers
-            List<Integer> serialNumbers = parcels.stream()
-                    .map(CustomerParcel::getSerialNumber)
-                    .collect(Collectors.toList());
+            List<Map<String, Object>> byCourier = new ArrayList<>();
+            int totalParcels = 0;
 
-            Map<String, Object> courierData = new HashMap<>();
-            courierData.put("courierName", courierName);
-            courierData.put("parcelCount", parcelCount);
-            courierData.put("serialNumbers", serialNumbers);
+            for (Map.Entry<String, List<CustomerParcel>> courierEntry : courierGroups.entrySet()) {
+                String courierName = courierEntry.getKey();
+                List<CustomerParcel> courierParcels = courierEntry.getValue();
 
-            byCourier.add(courierData);
+                int parcelCount = courierParcels.size();
+                totalParcels += parcelCount;
+
+                List<Integer> serialNumbers = courierParcels.stream()
+                        .map(CustomerParcel::getSerialNumber)
+                        .distinct()
+                        .collect(Collectors.toList());
+
+                Map<String, Object> courierData = new HashMap<>();
+                courierData.put("courierName", courierName);
+                courierData.put("parcelCount", parcelCount);
+                courierData.put("serialNumbers", serialNumbers);
+                byCourier.add(courierData);
+            }
+
+            Map<String, Object> customerResult = new HashMap<>();
+            customerResult.put("customerName", cust.getName());
+            customerResult.put("totalParcels", totalParcels);
+            customerResult.put("byCourier", byCourier);
+            allResults.add(customerResult);
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("customerName", allParcels.get(0).getCustomer().getName());
-        result.put("totalParcels", totalParcels);
-        result.put("byCourier", byCourier);
-
-        return result;
+        return allResults;
     }
 
 }

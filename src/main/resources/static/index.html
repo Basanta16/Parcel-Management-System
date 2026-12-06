@@ -54,6 +54,21 @@
       transform: translateY(-6px);
       box-shadow: 0 8px 20px rgba(0,0,0,0.2);
     }
+
+    .search-card {
+      background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+      color: white;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(45, 55, 72, 0.4);
+    }
   </style>
 </head>
 <body>
@@ -61,10 +76,26 @@
 <h1>📦 Select Courier Service</h1>
 
 <div class="courier-grid">
+  <a href="search.html" class="courier-card search-card">🔍 Search Customers</a>
   <button class="courier-card evri" onclick="goToRegister('Evri')">Evri</button>
   <button class="courier-card royalmail" onclick="goToRegister('Royal Mail')">Royal Mail</button>
   <button class="courier-card dpd" onclick="goToRegister('DPD')">DPD</button>
 </div>
+
+<style>
+  .btn-a {
+    display: inline-block;
+    padding: 14px 32px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .btn-a:hover { background: #1d4ed8; }
+</style>
 
 <script>
   function goToRegister(courierType) {
