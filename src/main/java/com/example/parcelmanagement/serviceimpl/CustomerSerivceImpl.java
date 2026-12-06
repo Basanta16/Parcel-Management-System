@@ -14,8 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -158,6 +158,63 @@ public class CustomerSerivceImpl implements CustomerService {
                 + "Serial No. "
                 + serialNumber
                 + " is now FREE.";
+    }
+
+
+    @Transactional
+    public Map<String, Object> searchCustomerByName(String customerName) {
+        String searchName = customerName.trim();
+
+        // Get ALL parcel rows for this customer across ALL couriers
+        List<CustomerParcel> allParcels =
+                customerParcelRepository.findByCustomer_NameIgnoreCase(searchName);
+
+        if (allParcels.isEmpty()) {
+            return null;
+        }
+
+        // Group parcels by courier
+        Map<String, List<CustomerParcel>> groupedByCourier = new HashMap<>();
+
+        for (CustomerParcel parcel : allParcels) {
+            String courierName = parcel.getParcelType().getParcelTypeName();
+            if (!groupedByCourier.containsKey(courierName)) {
+                groupedByCourier.put(courierName, new ArrayList<>());
+            }
+            groupedByCourier.get(courierName).add(parcel);
+        }
+
+        // Build the response
+        List<Map<String, Object>> byCourier = new ArrayList<>();
+        int totalParcels = 0;
+
+        for (Map.Entry<String, List<CustomerParcel>> entry : groupedByCourier.entrySet()) {
+            String courierName = entry.getKey();
+            List<CustomerParcel> parcels = entry.getValue();
+
+            // ✅ COUNT = number of rows for this courier
+            int parcelCount = parcels.size();
+            totalParcels += parcelCount;
+
+            // Collect all serial numbers
+            List<Integer> serialNumbers = parcels.stream()
+                    .map(CustomerParcel::getSerialNumber)
+                    .collect(Collectors.toList());
+
+            Map<String, Object> courierData = new HashMap<>();
+            courierData.put("courierName", courierName);
+            courierData.put("parcelCount", parcelCount);
+            courierData.put("serialNumbers", serialNumbers);
+
+            byCourier.add(courierData);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("customerName", allParcels.get(0).getCustomer().getName());
+        result.put("totalParcels", totalParcels);
+        result.put("byCourier", byCourier);
+
+        return result;
     }
 
 }

@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -38,6 +39,17 @@ public class CustomerController {
     public ResponseEntity<String> pickedUp(@PathVariable("parcelTypeName") String parcelTypeName,
                                            @PathVariable("serialNumber") Integer serialNumber) {
         String result = customerService.markAsPickedUp(parcelTypeName, serialNumber);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/api/search")
+    public ResponseEntity<Map<String, Object>> searchCustomer(@RequestParam String name) {
+        System.out.println("🔍 Searching for: " + name);
+        Map<String, Object> result = customerService.searchCustomerByName(name);
+
+        if (result == null) {
+            return ResponseEntity.ok(null);
+        }
         return ResponseEntity.ok(result);
     }
 }
