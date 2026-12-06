@@ -13,6 +13,6 @@ public interface CustomerService {
     public List<CustomerResponseProjection> getAllCustomerDetailsByParcelType(String parcelTypeName);
     public String markAsPickedUp(String parcelTypeName,
                                  Integer serialNumber);
-    public Map<String, Object> searchCustomerByName(String customerName);
+    public List<Map<String, Object>> searchCustomerByName(String customerName);
 
 }

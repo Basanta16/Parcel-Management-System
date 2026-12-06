@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Search Dashboard</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #f4f4f4;
+            padding: 40px 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 40px;
+        }
+        .search-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .search-row {
+            display: flex;
+            gap: 12px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #2b6cb0;
+        }
+        .search-btn {
+            padding: 14px 28px;
+            background: #2b6cb0;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .search-btn:hover {
+            background: #2c5282;
+        }
+        .results-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .results-header {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .customer-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        .total-badge {
+            display: inline-block;
+            background: #2b6cb0;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            background: #f7fafc;
+            font-weight: bold;
+            color: #4a5568;
+        }
+        .courier-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+        }
+        .evri { background: #6E41B3; }
+        .royal-mail { background: #C8102E; }
+        .dpd { background: #FF6A00; color: #000; }
+        .serial-tag {
+            display: inline-block;
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin: 3px;
+            font-size: 14px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+            display: none;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .empty-state .icon {
+            font-size: 56px;
+            margin-bottom: 15px;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+            display: none;
+        }
+        .error { background: #fed7d7; color: #742a2a; display: block; }
+        .loading { text-align: center; color: #4a5568; padding: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<h1>🔍 Customer Search Dashboard</h1>
+
+<!-- SEARCH AREA -->
+<div class="search-card">
+    <div class="search-row">
+        <input
+                type="text"
+                id="searchName"
+                class="search-input"
+                placeholder="Enter customer name to search..."
+                autocomplete="off"
+        >
+        <button id="searchBtn" class="search-btn">Search</button>
+    </div>
+    <div id="loading" class="loading">🔍 Searching...</div>
+    <div id="messageBox" class="message"></div>
+</div>
+
+<!-- RESULTS AREA -->
+<div id="resultsCard" class="results-card">
+    <div class="results-header">
+        <div class="customer-name" id="customerName"></div>
+        <span class="total-badge" id="totalBadge">Total Parcels: 0</span>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Courier</th>
+            <th>Parcels Count</th>
+            <th>Serial Numbers</th>
+        </tr>
+        </thead>
+        <tbody id="resultsBody">
+        <!-- Results will populate here -->
+        </tbody>
+    </table>
+</div>
+
+<!-- NOT FOUND -->
+<div id="emptyState" class="empty-state">
+    <div class="icon">😕</div>
+    <h3 style="margin-bottom: 8px; color: #2d3748;">No Customer Found</h3>
+    <p>We couldn't find any customer matching that name.<br>Try a different search term.</p>
+</div>
+
+<script>
+    const searchInput = document.getElementById('searchName');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsCard = document.getElementById('resultsCard');
+    const emptyState = document.getElementById('emptyState');
+    const resultsBody = document.getElementById('resultsBody');
+    const customerNameEl = document.getElementById('customerName');
+    const totalBadge = document.getElementById('totalBadge');
+    const loading = document.getElementById('loading');
+    const messageBox = document.getElementById('messageBox');
+
+    searchBtn.addEventListener('click', performSearch);
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') performSearch();
+    });
+
+    async function performSearch() {
+        const name = searchInput.value.trim();
+        hideAll();
+        messageBox.style.display = 'none';
+
+        if (!name) {
+            showMessage('Please enter a customer name to search', 'error');
+            searchInput.focus();
+            return;
+        }
+
+        loading.style.display = 'block';
+
+        try {
+            const res = await fetch(`/api/search?name=${encodeURIComponent(name)}`);
+            if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+            const data = await res.json();
+            console.log('📦 Search results:', data);
+
+            loading.style.display = 'none';
+
+            if (!data || data.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            // ✅ Show ALL matching customers separately
+            displayAllResults(data);
+
+        } catch (err) {
+            loading.style.display = 'none';
+            console.error('❌ Search error:', err);
+            showMessage('❌ Failed to search. Please check the backend is running.', 'error');
+        }
+    }
+
+    function displayAllResults(customers) {
+        resultsBody.innerHTML = '';
+        resultsCard.style.display = 'block';
+
+        // Hide the old single-customer header
+        document.querySelector('.results-header').style.display = 'none';
+
+        customers.forEach(customer => {
+            // Customer header
+            const custHeader = document.createElement('tr');
+            custHeader.innerHTML = `
+                <td colspan="3" style="background: #f7fafc; padding: 16px; border-top: 2px solid #e2e8f0;">
+                    <strong style="font-size: 18px; color: #2d3748;">👤 ${customer.customerName}</strong>
+                    <span style="background: #2b6cb0; color: white; padding: 4px 12px; border-radius: 12px; font-size: 13px; margin-left: 10px;">
+                        Total: ${customer.totalParcels} parcels
+                    </span>
+                </td>
+            `;
+            resultsBody.appendChild(custHeader);
+
+            // Courier rows for this customer
+            customer.byCourier.forEach(item => {
+                const row = document.createElement('tr');
+
+                let badgeClass = '';
+                const courier = item.courierName.toLowerCase();
+                if (courier.includes('evri')) badgeClass = 'evri';
+                else if (courier.includes('royal')) badgeClass = 'royal-mail';
+                else if (courier.includes('dpd')) badgeClass = 'dpd';
+
+                const uniqueSerials = [...new Set(item.serialNumbers)];
+                const serialsHtml = uniqueSerials
+                    .map(num => `<span class="serial-tag"><strong>#${num}</strong></span>`)
+                    .join('');
+
+                row.innerHTML = `
+                    <td><span class="courier-badge ${badgeClass}">${item.courierName}</span></td>
+                    <td style="font-size: 16px; color: #2d3748;">${item.parcelCount}</td>
+                    <td>${serialsHtml}</td>
+                `;
+                resultsBody.appendChild(row);
+            });
+        });
+    }
+
+    function hideAll() {
+        resultsCard.style.display = 'none';
+        emptyState.style.display = 'none';
+        messageBox.style.display = 'none';
+        document.querySelector('.results-header').style.display = 'flex'; // Reset for next search
+    }
+
+    function showMessage(text, type) {
+        messageBox.textContent = text;
+        messageBox.className = `message ${type}`;
+        messageBox.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>

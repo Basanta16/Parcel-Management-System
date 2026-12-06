@@ -43,11 +43,11 @@ public class CustomerController {
     }
 
     @GetMapping("/api/search")
-    public ResponseEntity<Map<String, Object>> searchCustomer(@RequestParam String name) {
+    public ResponseEntity<List<Map<String, Object>>> searchCustomer(@RequestParam String name) {
         System.out.println("🔍 Searching for: " + name);
-        Map<String, Object> result = customerService.searchCustomerByName(name);
+        List<Map<String, Object>> result = customerService.searchCustomerByName(name);
 
-        if (result == null) {
+        if (result == null || result.isEmpty()) {
             return ResponseEntity.ok(null);
         }
         return ResponseEntity.ok(result);
